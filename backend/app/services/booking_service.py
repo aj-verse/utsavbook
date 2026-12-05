@@ -13,6 +13,7 @@ from app.models.payment import Payment, PaymentMode
 from app.schemas.booking import (
     BookingCreateRequest,
     BookingItemResponse,
+    BookingItemsUpdateRequest,
     BookingPaymentCreateRequest,
     BookingResponse,
     BookingReturnRequest,
@@ -160,6 +161,94 @@ async def create_booking(
     await db.commit()
     created = await _get_vendor_booking_or_404(db, vendor_id, booking.id)
     return to_booking_response(created)
+
+
+async def update_booking_items(
+    db: AsyncSession,
+    vendor_id: uuid.UUID,
+    booking_id: uuid.UUID,
+    payload: BookingItemsUpdateRequest,
+) -> BookingResponse:
+    """Update or add items on an existing active booking with double-booking stock validation."""
+    booking = await _get_vendor_booking_or_404(db, vendor_id, booking_id)
+    if booking.status not in (BookingStatus.BOOKED, BookingStatus.DISPATCHED):
+        raise AppException(
+            status_code=400,
+            error_code="INVALID_STATUS_TRANSITION",
+            message=f"Cannot edit items for booking in '{booking.status.value}' status.",
+        )
+
+    requested_map = {line.item_id: line.booked_qty for line in payload.items}
+    items_by_id = await lock_and_validate_stock(
+        db=db,
+        vendor_id=vendor_id,
+        start_date=booking.start_date,
+        end_date=booking.end_date,
+        requested_quantities=requested_map,
+        exclude_booking_id=booking.id,
+    )
+
+    existing_by_item_id = {bi.item_id: bi for bi in booking.items}
+    incoming_item_ids = set(requested_map.keys())
+
+    # Remove items omitted from the updated list (only if none returned/damaged yet)
+    for existing_bi in list(booking.items):
+        if existing_bi.item_id not in incoming_item_ids:
+            if existing_bi.returned_qty > 0 or existing_bi.damaged_qty > 0:
+                raise AppException(
+                    status_code=400,
+                    error_code="ITEM_ALREADY_ACCOUNTED",
+                    message="Cannot remove an item that already has returned or damaged quantities.",
+                )
+            booking.items.remove(existing_bi)
+
+    days_count = Decimal(_rental_days(booking.start_date, booking.end_date))
+    total_amount = Decimal("0.00")
+
+    for line in payload.items:
+        inv = items_by_id[line.item_id]
+        existing_bi = existing_by_item_id.get(line.item_id)
+        if existing_bi is not None:
+            if line.booked_qty < (existing_bi.returned_qty + existing_bi.damaged_qty):
+                raise AppException(
+                    status_code=400,
+                    error_code="INVALID_QUANTITY",
+                    message=f"Booked quantity for {inv.item_name} cannot be less than returned + damaged.",
+                )
+            rate = line.rate_applied if line.rate_applied is not None else existing_bi.rate_applied
+            existing_bi.booked_qty = line.booked_qty
+            existing_bi.rate_applied = rate
+        else:
+            rate = line.rate_applied if line.rate_applied is not None else inv.default_rate_per_day
+            booking.items.append(
+                BookingItem(
+                    item_id=inv.id,
+                    booked_qty=line.booked_qty,
+                    returned_qty=0,
+                    damaged_qty=0,
+                    rate_applied=rate,
+                    damage_charge_applied=inv.damage_charge_per_unit,
+                )
+            )
+        total_amount += (rate * Decimal(line.booked_qty) * days_count).quantize(Decimal("0.01"))
+
+    if payload.notes is not None:
+        booking.notes = payload.notes
+
+    paid_sum = (
+        await db.execute(
+            select(func.coalesce(func.sum(Payment.amount), 0)).where(Payment.booking_id == booking.id)
+        )
+    ).scalar_one()
+    total_paid = Decimal(paid_sum).quantize(Decimal("0.01"))
+
+    booking.total_amount = total_amount.quantize(Decimal("0.01"))
+    grand_total = (booking.total_amount + booking.damage_charges).quantize(Decimal("0.01"))
+    booking.balance_amount = max(Decimal("0.00"), grand_total - total_paid)
+
+    await db.commit()
+    updated = await _get_vendor_booking_or_404(db, vendor_id, booking.id)
+    return to_booking_response(updated)
 
 
 async def list_bookings(

@@ -318,3 +318,79 @@ async def test_subscription_expiry_middleware_and_tenant_isolation(test_ctx):
         },
     )
     assert unblocked.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_edit_and_increase_booking_items(test_ctx):
+    client, _ = test_ctx
+    auth = await _register_vendor(client, phone="8840870099")
+    headers = {"Authorization": f"Bearer {auth['tokens']['access_token']}"}
+
+    c_res = await client.post(
+        "/api/v1/inventory",
+        headers=headers,
+        json={
+            "item_name": "Plastic Chair",
+            "category": "Chair",
+            "total_quantity": 100,
+            "default_rate_per_day": 10.0,
+            "damage_charge_per_unit": 200.0,
+        },
+    )
+    chair_id = c_res.json()["id"]
+
+    l_res = await client.post(
+        "/api/v1/inventory",
+        headers=headers,
+        json={
+            "item_name": "LED Light",
+            "category": "Lighting",
+            "total_quantity": 20,
+            "default_rate_per_day": 100.0,
+            "damage_charge_per_unit": 500.0,
+        },
+    )
+    light_id = l_res.json()["id"]
+
+    # Initial booking: 40 chairs for 2 days (total 800, advance 300 -> balance 500)
+    b = await client.post(
+        "/api/v1/bookings",
+        headers=headers,
+        json={
+            "customer_name": "Rohan Das",
+            "customer_phone": "9876541230",
+            "event_address": "Tonk Road, Jaipur",
+            "start_date": "2026-12-22",
+            "end_date": "2026-12-23",
+            "advance_paid": 300.0,
+            "items": [{"item_id": chair_id, "booked_qty": 40}],
+        },
+    )
+    assert b.status_code == 201
+    booking_id = b.json()["id"]
+
+    # Increase chairs 40 -> 80 AND add 5 LED lights -> 2 days * (80*10 + 5*100) = 2600 -> balance 2300
+    upd = await client.put(
+        f"/api/v1/bookings/{booking_id}/items",
+        headers=headers,
+        json={
+            "items": [
+                {"item_id": chair_id, "booked_qty": 80},
+                {"item_id": light_id, "booked_qty": 5},
+            ]
+        },
+    )
+    assert upd.status_code == 200, upd.text
+    upd_data = upd.json()
+    assert float(upd_data["total_amount"]) == 2600.0
+    assert float(upd_data["balance_amount"]) == 2300.0
+    assert len(upd_data["items"]) == 2
+
+    # Trying to exceed total stock (120 chairs when 100 exist) fails with 409
+    fail = await client.put(
+        f"/api/v1/bookings/{booking_id}/items",
+        headers=headers,
+        json={"items": [{"item_id": chair_id, "booked_qty": 120}]},
+    )
+    assert fail.status_code == 409
+    assert fail.json()["error_code"] == "INSUFFICIENT_STOCK"

@@ -51,6 +51,21 @@ class BookingsNotifier extends AsyncNotifier<List<BookingModel>> {
     return created;
   }
 
+  Future<BookingModel> updateBookingItems({
+    required String bookingId,
+    required List<Map<String, dynamic>> items,
+    String? notes,
+  }) async {
+    final updated = await ref.read(apiServiceProvider).updateBookingItems(
+          bookingId: bookingId,
+          items: items,
+          notes: notes,
+        );
+    await refresh();
+    ref.invalidate(dashboardSummaryProvider);
+    return updated;
+  }
+
   Future<BookingModel> dispatchBooking(String bookingId) async {
     final updated = await ref.read(apiServiceProvider).dispatchBooking(bookingId);
     await refresh();

@@ -12,6 +12,7 @@ import '../providers/inventory_provider.dart';
 import '../widgets/app_feedback.dart';
 import 'bill_preview_screen.dart';
 import 'create_booking_screen.dart';
+import 'edit_booking_items_screen.dart';
 import 'return_damage_screen.dart';
 
 class CalendarBookingsScreen extends ConsumerStatefulWidget {
@@ -254,6 +255,19 @@ class _CalendarBookingsScreenState extends ConsumerState<CalendarBookingsScreen>
                                     );
                                   },
                                 ),
+                                if (b.status == 'booked' || b.status == 'dispatched')
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.edit_note, size: 18),
+                                    label: Text(t('edit_items')),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              EditBookingItemsScreen(booking: b),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 if (b.status == 'booked')
                                   FilledButton.icon(
                                     icon: _dispatchingBookingIds.contains(b.id)

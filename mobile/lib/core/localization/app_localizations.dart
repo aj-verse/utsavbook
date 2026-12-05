@@ -69,6 +69,8 @@ class AppLocalizations {
       'damage_charges': 'Damage Charges',
       'total_amount': 'Total Amount',
       'balance_due': 'Balance Due',
+      'edit_items': 'Add / Edit Items',
+      'save_changes': 'Save Changes',
     },
     'hi': {
       'app_title': 'उत्सवबुक',
@@ -137,6 +139,8 @@ class AppLocalizations {
       'damage_charges': 'टूट-फूट शुल्क',
       'total_amount': 'कुल राशि',
       'balance_due': 'शेष बकाया',
+      'edit_items': 'सामान बढ़ाएं / बदलें',
+      'save_changes': 'बदलाव सेव करें',
     },
   };
 

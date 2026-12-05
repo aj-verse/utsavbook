@@ -16,6 +16,20 @@ class BookingItemCreate(BaseModel):
     rate_applied: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
 
 
+class BookingItemsUpdateRequest(BaseModel):
+    items: list[BookingItemCreate] = Field(..., min_length=1)
+    notes: Optional[str] = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def validate_unique_items(self) -> "BookingItemsUpdateRequest":
+        seen: set[uuid.UUID] = set()
+        for line in self.items:
+            if line.item_id in seen:
+                raise ValueError(f"Duplicate item_id {line.item_id} in booking items.")
+            seen.add(line.item_id)
+        return self
+
+
 class BookingCreateRequest(BaseModel):
     customer_name: str = Field(..., min_length=2, max_length=150)
     customer_phone: str = Field(..., min_length=10, max_length=15)

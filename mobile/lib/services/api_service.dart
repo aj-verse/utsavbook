@@ -344,6 +344,25 @@ class ApiService {
     }
   }
 
+  Future<BookingModel> updateBookingItems({
+    required String bookingId,
+    required List<Map<String, dynamic>> items,
+    String? notes,
+  }) async {
+    try {
+      final res = await _client.dio.put(
+        '${ApiConstants.bookings}/$bookingId/items',
+        data: {
+          'items': items,
+          if (notes != null) 'notes': notes,
+        },
+      );
+      return BookingModel.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      throw DioClient.unwrapError(e);
+    }
+  }
+
   Future<BookingModel> dispatchBooking(String bookingId) async {
     try {
       final res = await _client.dio.post('${ApiConstants.bookings}/$bookingId/dispatch');

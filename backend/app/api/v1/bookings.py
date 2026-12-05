@@ -12,6 +12,7 @@ from app.models.booking import BookingStatus
 from app.models.vendor import Vendor
 from app.schemas.booking import (
     BookingCreateRequest,
+    BookingItemsUpdateRequest,
     BookingPaymentCreateRequest,
     BookingResponse,
     BookingReturnRequest,
@@ -24,6 +25,7 @@ from app.services.booking_service import (
     list_bookings,
     return_booking,
     to_booking_response,
+    update_booking_items,
 )
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
@@ -63,6 +65,16 @@ async def get_booking_detail(
 ) -> BookingResponse:
     booking = await _get_vendor_booking_or_404(db, vendor.id, booking_id)
     return to_booking_response(booking)
+
+
+@router.put("/{booking_id}/items", response_model=BookingResponse)
+async def edit_booking_items(
+    booking_id: uuid.UUID,
+    payload: BookingItemsUpdateRequest,
+    vendor: Vendor = Depends(require_active_subscription),
+    db: AsyncSession = Depends(get_db),
+) -> BookingResponse:
+    return await update_booking_items(db, vendor.id, booking_id, payload)
 
 
 @router.post("/{booking_id}/dispatch", response_model=BookingResponse)
