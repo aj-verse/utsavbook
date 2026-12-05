@@ -155,11 +155,17 @@ class ApiService {
 
   // ---------------- INVENTORY ----------------
 
-  Future<List<InventoryItemModel>> getInventory({String? category}) async {
+  Future<List<InventoryItemModel>> getInventory({
+    String? category,
+    bool includeInactive = false,
+  }) async {
     try {
       final res = await _client.dio.get(
         ApiConstants.inventory,
-        queryParameters: category != null ? {'category': category} : null,
+        queryParameters: {
+          if (category != null) 'category': category,
+          if (includeInactive) 'include_inactive': true,
+        },
       );
       return (res.data as List<dynamic>)
           .map((e) => InventoryItemModel.fromJson(e as Map<String, dynamic>))
@@ -238,6 +244,21 @@ class ApiService {
           'default_rate_per_day': defaultRatePerDay,
           'damage_charge_per_unit': damageChargePerUnit,
         },
+      );
+      return InventoryItemModel.fromJson(res.data as Map<String, dynamic>);
+    } catch (e) {
+      throw DioClient.unwrapError(e);
+    }
+  }
+
+  Future<InventoryItemModel> setInventoryItemActive({
+    required String itemId,
+    required bool isActive,
+  }) async {
+    try {
+      final res = await _client.dio.put(
+        '${ApiConstants.inventory}/$itemId',
+        data: {'is_active': isActive},
       );
       return InventoryItemModel.fromJson(res.data as Map<String, dynamic>);
     } catch (e) {

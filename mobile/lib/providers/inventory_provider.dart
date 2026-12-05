@@ -34,12 +34,14 @@ class DateRangeQuery {
 class InventoryNotifier extends AsyncNotifier<List<InventoryItemModel>> {
   @override
   Future<List<InventoryItemModel>> build() async {
-    return ref.read(apiServiceProvider).getInventory();
+    return ref.read(apiServiceProvider).getInventory(includeInactive: true);
   }
 
   Future<void> refresh() async {
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() => ref.read(apiServiceProvider).getInventory());
+    state = await AsyncValue.guard(
+      () => ref.read(apiServiceProvider).getInventory(includeInactive: true),
+    );
   }
 
   Future<void> addItem({
@@ -78,6 +80,14 @@ class InventoryNotifier extends AsyncNotifier<List<InventoryItemModel>> {
           totalQuantity: totalQuantity,
           defaultRatePerDay: defaultRatePerDay,
           damageChargePerUnit: damageChargePerUnit,
+        );
+    await refresh();
+  }
+
+  Future<void> setItemActive(String itemId, bool isActive) async {
+    await ref.read(apiServiceProvider).setInventoryItemActive(
+          itemId: itemId,
+          isActive: isActive,
         );
     await refresh();
   }

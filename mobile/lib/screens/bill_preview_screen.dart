@@ -9,6 +9,7 @@ import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
 import '../services/pdf_invoice_service.dart';
 import '../services/whatsapp_share_service.dart';
+import '../widgets/app_feedback.dart';
 
 class BillPreviewScreen extends ConsumerStatefulWidget {
   final BookingModel booking;
@@ -22,6 +23,7 @@ class BillPreviewScreen extends ConsumerStatefulWidget {
 class _BillPreviewScreenState extends ConsumerState<BillPreviewScreen> {
   bool _isQuotation = false;
   bool _isSharing = false;
+  bool _isOpeningChat = false;
 
   @override
   Widget build(BuildContext context) {
@@ -71,7 +73,9 @@ class _BillPreviewScreenState extends ConsumerState<BillPreviewScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.successGreen,
                       ),
-                      icon: const Icon(Icons.share),
+                      icon: _isSharing
+                          ? AppFeedback.spinner()
+                          : const Icon(Icons.share),
                       label: Text(_isSharing ? 'Preparing PDF...' : t('share_whatsapp')),
                       onPressed: _isSharing
                           ? null
@@ -83,6 +87,18 @@ class _BillPreviewScreenState extends ConsumerState<BillPreviewScreen> {
                                   booking: widget.booking,
                                   isQuotation: _isQuotation,
                                 );
+                                if (mounted) {
+                                  AppFeedback.showSuccess(
+                                    this.context,
+                                    lang == 'hi'
+                                        ? 'बिल PDF शेयर के लिए तैयार है!'
+                                        : 'Invoice PDF ready to share!',
+                                  );
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  AppFeedback.showError(this.context, e.toString());
+                                }
                               } finally {
                                 if (mounted) setState(() => _isSharing = false);
                               }
@@ -92,11 +108,34 @@ class _BillPreviewScreenState extends ConsumerState<BillPreviewScreen> {
                   const SizedBox(width: 10),
                   IconButton.filled(
                     tooltip: 'WhatsApp Text Reminder',
-                    icon: const Icon(Icons.chat),
-                    onPressed: () => WhatsAppShareService.openDirectWhatsAppMessage(
-                      vendor: vendor,
-                      booking: widget.booking,
-                    ),
+                    icon: _isOpeningChat
+                        ? AppFeedback.spinner()
+                        : const Icon(Icons.chat),
+                    onPressed: _isOpeningChat
+                        ? null
+                        : () async {
+                            setState(() => _isOpeningChat = true);
+                            try {
+                              await WhatsAppShareService.openDirectWhatsAppMessage(
+                                vendor: vendor,
+                                booking: widget.booking,
+                              );
+                              if (mounted) {
+                                AppFeedback.showSuccess(
+                                  this.context,
+                                  lang == 'hi'
+                                      ? 'WhatsApp मैसेज खुल रहा है!'
+                                      : 'Opening WhatsApp reminder!',
+                                );
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                AppFeedback.showError(this.context, e.toString());
+                              }
+                            } finally {
+                              if (mounted) setState(() => _isOpeningChat = false);
+                            }
+                          },
                   ),
                 ],
               ),

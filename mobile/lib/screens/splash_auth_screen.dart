@@ -6,6 +6,7 @@ import '../core/localization/app_localizations.dart';
 import '../core/theme/app_theme.dart';
 import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/app_feedback.dart';
 
 class SplashAuthScreen extends ConsumerStatefulWidget {
   const SplashAuthScreen({super.key});
@@ -47,6 +48,7 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
 
     try {
       final notifier = ref.read(authProvider.notifier);
+      final lang = ref.read(localeProvider);
       if (_isRegisterMode) {
         await notifier.register(
           businessName: _businessCtrl.text.trim(),
@@ -56,19 +58,26 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
           city: _cityCtrl.text.trim(),
           upiId: _upiCtrl.text.trim(),
         );
+        if (mounted) {
+          AppFeedback.showSuccess(
+            context,
+            lang == 'hi'
+                ? 'स्वागत है! 15 दिन का फ्री ट्रायल शुरू हो गया।'
+                : 'Welcome! Your 15-day free trial is active.',
+          );
+        }
       } else if (_isOtpMode) {
         if (!_otpSent) {
           final devOtp = await notifier.requestOtp(_phoneCtrl.text.trim());
           setState(() => _otpSent = true);
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  devOtp != null
-                      ? 'OTP Sent (Dev OTP: $devOtp)'
-                      : 'OTP sent to ${_phoneCtrl.text.trim()}',
-                ),
-              ),
+            AppFeedback.showSuccess(
+              context,
+              devOtp != null
+                  ? 'OTP Sent (Dev OTP: $devOtp)'
+                  : (lang == 'hi'
+                      ? 'OTP आपके नंबर पर भेज दिया गया!'
+                      : 'OTP sent to ${_phoneCtrl.text.trim()}!'),
             );
           }
         } else {
@@ -76,21 +85,28 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
             phone: _phoneCtrl.text.trim(),
             otp: _otpCtrl.text.trim(),
           );
+          if (mounted) {
+            AppFeedback.showSuccess(
+              context,
+              lang == 'hi' ? 'लॉगिन सफल रहा!' : 'Logged in successfully!',
+            );
+          }
         }
       } else {
         await notifier.loginWithPassword(
           phone: _phoneCtrl.text.trim(),
           password: _passwordCtrl.text.trim(),
         );
+        if (mounted) {
+          AppFeedback.showSuccess(
+            context,
+            lang == 'hi' ? 'लॉगिन सफल रहा!' : 'Logged in successfully!',
+          );
+        }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.toString()),
-            backgroundColor: AppTheme.dangerRed,
-          ),
-        );
+        AppFeedback.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -118,6 +134,9 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
             onPressed: () async {
               await storage.saveApiBaseUrl('');
               if (ctx.mounted) Navigator.of(ctx).pop();
+              if (mounted) {
+                AppFeedback.showSuccess(context, 'Server URL reset to default.');
+              }
             },
             child: const Text('Reset Default'),
           ),
@@ -125,6 +144,9 @@ class _SplashAuthScreenState extends ConsumerState<SplashAuthScreen> {
             onPressed: () async {
               await storage.saveApiBaseUrl(ctrl.text.trim());
               if (ctx.mounted) Navigator.of(ctx).pop();
+              if (mounted) {
+                AppFeedback.showSuccess(context, 'Server URL saved!');
+              }
             },
             child: const Text('Save'),
           ),

@@ -9,6 +9,7 @@ import '../providers/app_providers.dart';
 import '../providers/auth_provider.dart';
 import '../providers/subscription_provider.dart';
 import '../services/razorpay_service.dart';
+import '../widgets/app_feedback.dart';
 
 class PaywallScreen extends ConsumerStatefulWidget {
   final bool allowBack;
@@ -61,9 +62,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.dangerRed),
-        );
+        AppFeedback.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -186,11 +185,11 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             razorpaySignature: signature,
           );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Subscription activated successfully!'),
-            backgroundColor: AppTheme.successGreen,
-          ),
+        AppFeedback.showSuccess(
+          context,
+          ref.read(localeProvider) == 'hi'
+              ? 'सब्सक्रिप्शन सफलतापूर्वक चालू हो गया!'
+              : 'Subscription activated successfully!',
         );
         if (widget.allowBack && Navigator.of(context).canPop()) {
           Navigator.of(context).pop();
@@ -198,9 +197,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.dangerRed),
-        );
+        AppFeedback.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -394,7 +391,7 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: isLoading ? null : onPressed,
-              child: Text(buttonText),
+              child: isLoading ? AppFeedback.spinner() : Text(buttonText),
             ),
           ],
         ),

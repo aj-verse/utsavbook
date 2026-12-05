@@ -9,6 +9,8 @@ import 'package:tenthouse_saas/models/booking.dart';
 import 'package:tenthouse_saas/models/inventory_item.dart';
 import 'package:tenthouse_saas/models/vendor.dart';
 import 'package:tenthouse_saas/providers/app_providers.dart';
+import 'package:tenthouse_saas/providers/inventory_provider.dart';
+import 'package:tenthouse_saas/screens/inventory_master_screen.dart';
 import 'package:tenthouse_saas/services/pdf_invoice_service.dart';
 import 'package:tenthouse_saas/widgets/quantity_input.dart';
 
@@ -163,4 +165,45 @@ void main() {
     expect(currentValue, 400);
     expect(maxExceededCalled, isTrue);
   });
+
+  testWidgets('InventoryMasterScreen shows delete/inactivate action and confirmation',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          inventoryProvider.overrideWith(() => _FakeInventoryNotifier()),
+        ],
+        child: const MaterialApp(home: InventoryMasterScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Plastic Chair'), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Deactivate Item?'), findsOneWidget);
+  });
+}
+
+class _FakeInventoryNotifier extends InventoryNotifier {
+  @override
+  Future<List<InventoryItemModel>> build() async => const [
+        InventoryItemModel(
+          id: 'item-1',
+          vendorId: 'v1',
+          itemName: 'Plastic Chair',
+          category: 'Chair',
+          totalQuantity: 100,
+          defaultRatePerDay: 15,
+          damageChargePerUnit: 250,
+          isActive: true,
+        ),
+      ];
 }

@@ -8,6 +8,7 @@ import '../models/inventory_item.dart';
 import '../providers/app_providers.dart';
 import '../providers/booking_provider.dart';
 import '../providers/inventory_provider.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/quantity_input.dart';
 import 'bill_preview_screen.dart';
 
@@ -87,8 +88,11 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
         .toList();
 
     if (chosen.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select at least 1 rental item.')),
+      AppFeedback.showWarning(
+        context,
+        ref.read(localeProvider) == 'hi'
+            ? 'कृपया कम से कम 1 सामान चुनें।'
+            : 'Please select at least 1 rental item.',
       );
       return;
     }
@@ -106,6 +110,13 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
             items: chosen,
           );
       if (mounted) {
+        final lang = ref.read(localeProvider);
+        AppFeedback.showSuccess(
+          context,
+          lang == 'hi'
+              ? 'बुकिंग कन्फर्म हो गई! बिल तैयार है।'
+              : 'Booking confirmed! Invoice is ready to share.',
+        );
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (_) => BillPreviewScreen(booking: created),
@@ -114,9 +125,7 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.dangerRed),
-        );
+        AppFeedback.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -234,19 +243,12 @@ class _CreateBookingScreenState extends ConsumerState<CreateBookingScreen> {
                                   setState(() => _selectedQty[item.itemId] = next);
                                 },
                                 onMaxExceeded: () {
-                                  ScaffoldMessenger.of(context)
-                                    ..hideCurrentSnackBar()
-                                    ..showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          lang == 'hi'
-                                              ? '${item.displayName(lang)}: अधिकतम उपलब्ध संख्या ${item.availableQuantity} है।'
-                                              : '${item.displayName(lang)}: Maximum available quantity is ${item.availableQuantity}.',
-                                        ),
-                                        backgroundColor: AppTheme.warningAmber,
-                                        duration: const Duration(seconds: 2),
-                                      ),
-                                    );
+                                  AppFeedback.showWarning(
+                                    context,
+                                    lang == 'hi'
+                                        ? '${item.displayName(lang)}: अधिकतम उपलब्ध संख्या ${item.availableQuantity} है।'
+                                        : '${item.displayName(lang)}: Maximum available quantity is ${item.availableQuantity}.',
+                                  );
                                 },
                               ),
                             ],

@@ -6,6 +6,7 @@ import '../core/theme/app_theme.dart';
 import '../models/booking.dart';
 import '../providers/app_providers.dart';
 import '../providers/booking_provider.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/quantity_input.dart';
 
 class ReturnDamageScreen extends ConsumerStatefulWidget {
@@ -67,19 +68,18 @@ class _ReturnDamageScreenState extends ConsumerState<ReturnDamageScreen> {
           );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Return & damage charges updated!'),
-            backgroundColor: AppTheme.successGreen,
-          ),
+        final lang = ref.read(localeProvider);
+        AppFeedback.showSuccess(
+          context,
+          lang == 'hi'
+              ? 'वापसी और टूट-फूट का बिल अपडेट हो गया!'
+              : 'Return & damage charges updated!',
         );
         Navigator.of(context).pop();
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.dangerRed),
-        );
+        AppFeedback.showError(context, e.toString());
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

@@ -9,6 +9,7 @@ import '../models/booking.dart';
 import '../providers/app_providers.dart';
 import '../providers/booking_provider.dart';
 import '../providers/inventory_provider.dart';
+import '../widgets/app_feedback.dart';
 import 'bill_preview_screen.dart';
 import 'create_booking_screen.dart';
 import 'return_damage_screen.dart';
@@ -24,6 +25,7 @@ class _CalendarBookingsScreenState extends ConsumerState<CalendarBookingsScreen>
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
   String _searchPhone = '';
+  final Set<String> _dispatchingBookingIds = {};
 
   bool _isSameDate(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -254,13 +256,40 @@ class _CalendarBookingsScreenState extends ConsumerState<CalendarBookingsScreen>
                                 ),
                                 if (b.status == 'booked')
                                   FilledButton.icon(
-                                    icon: const Icon(Icons.local_shipping, size: 18),
+                                    icon: _dispatchingBookingIds.contains(b.id)
+                                        ? AppFeedback.spinner(size: 16)
+                                        : const Icon(Icons.local_shipping, size: 18),
                                     label: Text(t('dispatch_now')),
-                                    onPressed: () async {
-                                      await ref
-                                          .read(bookingsProvider.notifier)
-                                          .dispatchBooking(b.id);
-                                    },
+                                    onPressed: _dispatchingBookingIds.contains(b.id)
+                                        ? null
+                                        : () async {
+                                            setState(() => _dispatchingBookingIds.add(b.id));
+                                            try {
+                                              await ref
+                                                  .read(bookingsProvider.notifier)
+                                                  .dispatchBooking(b.id);
+                                              if (mounted) {
+                                                AppFeedback.showSuccess(
+                                                  this.context,
+                                                  lang == 'hi'
+                                                      ? 'सामान डिस्पैच हो गया!'
+                                                      : 'Booking marked as Dispatched!',
+                                                );
+                                              }
+                                            } catch (e) {
+                                              if (mounted) {
+                                                AppFeedback.showError(
+                                                  this.context,
+                                                  e.toString(),
+                                                );
+                                              }
+                                            } finally {
+                                              if (mounted) {
+                                                setState(
+                                                    () => _dispatchingBookingIds.remove(b.id));
+                                              }
+                                            }
+                                          },
                                   ),
                                 if (b.status == 'booked' || b.status == 'dispatched')
                                   FilledButton.tonalIcon(
@@ -297,16 +326,18 @@ class _CalendarBookingsScreenState extends ConsumerState<CalendarBookingsScreen>
   }
 
   Future<void> _showPaymentDialog(BuildContext context, BookingModel booking) async {
+    final lang = ref.read(localeProvider);
     final amountCtrl = TextEditingController(
       text: booking.balanceAmount.toStringAsFixed(0),
     );
     String mode = 'UPI';
+    bool isSaving = false;
 
     await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('Record Payment'),
+          title: Text(lang == 'hi' ? 'पेमेंट दर्ज करें' : 'Record Payment'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -332,29 +363,42 @@ class _CalendarBookingsScreenState extends ConsumerState<CalendarBookingsScreen>
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
+              onPressed: isSaving ? null : () => Navigator.of(ctx).pop(),
+              child: Text(AppLocalizations.tr(lang, 'cancel')),
             ),
             FilledButton(
-              onPressed: () async {
-                final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
-                if (amount <= 0) return;
-                try {
-                  await ref.read(bookingsProvider.notifier).recordPayment(
-                        bookingId: booking.id,
-                        amount: amount,
-                        paymentMode: mode,
-                      );
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                } catch (e) {
-                  if (ctx.mounted) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text(e.toString()), backgroundColor: AppTheme.dangerRed),
-                    );
-                  }
-                }
-              },
-              child: const Text('Save'),
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
+                      if (amount <= 0) return;
+                      setStateDialog(() => isSaving = true);
+                      try {
+                        await ref.read(bookingsProvider.notifier).recordPayment(
+                              bookingId: booking.id,
+                              amount: amount,
+                              paymentMode: mode,
+                            );
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                        if (mounted) {
+                          AppFeedback.showSuccess(
+                            this.context,
+                            lang == 'hi'
+                                ? '₹${amount.toStringAsFixed(0)} पेमेंट दर्ज हो गया!'
+                                : 'Payment of ₹${amount.toStringAsFixed(0)} recorded!',
+                          );
+                        }
+                      } catch (e) {
+                        if (mounted) {
+                          AppFeedback.showError(this.context, e.toString());
+                        }
+                      } finally {
+                        if (ctx.mounted) setStateDialog(() => isSaving = false);
+                      }
+                    },
+              child: isSaving
+                  ? AppFeedback.spinner(size: 16)
+                  : Text(AppLocalizations.tr(lang, 'save')),
             ),
           ],
         ),

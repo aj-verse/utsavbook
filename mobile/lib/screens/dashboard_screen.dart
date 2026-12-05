@@ -7,6 +7,7 @@ import '../models/booking.dart';
 import '../providers/app_providers.dart';
 import '../providers/booking_provider.dart';
 import '../providers/subscription_provider.dart';
+import '../widgets/app_feedback.dart';
 import 'bill_preview_screen.dart';
 import 'create_booking_screen.dart';
 import 'paywall_screen.dart';
@@ -216,7 +217,7 @@ class _EmptyBox extends StatelessWidget {
   }
 }
 
-class _DashboardBookingTile extends ConsumerWidget {
+class _DashboardBookingTile extends ConsumerStatefulWidget {
   final BookingModel booking;
   final bool isReturnAction;
 
@@ -226,9 +227,40 @@ class _DashboardBookingTile extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_DashboardBookingTile> createState() =>
+      _DashboardBookingTileState();
+}
+
+class _DashboardBookingTileState extends ConsumerState<_DashboardBookingTile> {
+  bool _isDispatching = false;
+
+  Future<void> _handleDispatch() async {
+    final lang = ref.read(localeProvider);
+    setState(() => _isDispatching = true);
+    try {
+      await ref
+          .read(bookingsProvider.notifier)
+          .dispatchBooking(widget.booking.id);
+      if (mounted) {
+        AppFeedback.showSuccess(
+          context,
+          lang == 'hi'
+              ? '${widget.booking.customerName} की बुकिंग डिस्पैच हो गई!'
+              : '${widget.booking.customerName}\'s booking marked as Dispatched!',
+        );
+      }
+    } catch (e) {
+      if (mounted) AppFeedback.showError(context, e.toString());
+    } finally {
+      if (mounted) setState(() => _isDispatching = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final lang = ref.watch(localeProvider);
     final t = (String k) => AppLocalizations.tr(lang, k);
+    final booking = widget.booking;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -254,7 +286,7 @@ class _DashboardBookingTile extends ConsumerWidget {
                 );
               },
             ),
-            if (isReturnAction)
+            if (widget.isReturnAction)
               FilledButton(
                 onPressed: () {
                   Navigator.of(context).push(
@@ -267,10 +299,10 @@ class _DashboardBookingTile extends ConsumerWidget {
               )
             else if (booking.status == 'booked')
               FilledButton(
-                onPressed: () async {
-                  await ref.read(bookingsProvider.notifier).dispatchBooking(booking.id);
-                },
-                child: const Text('Dispatch'),
+                onPressed: _isDispatching ? null : _handleDispatch,
+                child: _isDispatching
+                    ? AppFeedback.spinner(size: 16)
+                    : const Text('Dispatch'),
               ),
           ],
         ),
