@@ -1,0 +1,19 @@
+# Python / FastAPI
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+backend/.env
+backend/*.db
+backend/*.sqlite
+*.log
+
+# Flutter / Android / Build outputs
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+*.apk
+*.aab
+.DS_Store
+Thumbs.db
