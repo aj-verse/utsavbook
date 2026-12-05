@@ -12,7 +12,7 @@ Multi-tenant SaaS application built with **FastAPI + PostgreSQL/SQLite (Async SQ
 A `backend/.env` file and seeded SQLite dev database (`backend/tenthouse_dev.db`) are pre-configured for instant local testing.
 
 ### Demo Vendor Credentials
-- **Phone:** `9876543210`
+- **Phone:** `8840870018`
 - **Password:** `password123`
 - **Business:** Shree Ganesh Tent House, Jaipur (15-day free trial active, 5 inventory items + 1 sample booking seeded)
 

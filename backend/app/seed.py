@@ -19,16 +19,16 @@ async def seed_demo_data() -> None:
 
     async with AsyncSessionLocal() as db:
         existing = (
-            await db.execute(select(Vendor).where(Vendor.phone == "9876543210"))
+            await db.execute(select(Vendor).where(Vendor.phone == "8840870018"))
         ).scalar_one_or_none()
         if existing is not None:
-            print("Demo vendor already seeded (phone: 9876543210).")
+            print("Demo vendor already seeded (phone: 8840870018).")
             return
 
         vendor = Vendor(
             business_name="Shree Ganesh Tent House",
             owner_name="Ramesh Sharma",
-            phone="9876543210",
+            phone="8840870018",
             password_hash=hash_password("password123"),
             city="Jaipur",
             upi_id="ganeshtent@upi",
@@ -128,7 +128,7 @@ async def seed_demo_data() -> None:
             )
         )
         await db.commit()
-        print("Seeded demo vendor (9876543210 / password123), 5 inventory items, and 1 booking.")
+        print("Seeded demo vendor (8840870018 / password123), 5 inventory items, and 1 booking.")
 
 
 if __name__ == "__main__":

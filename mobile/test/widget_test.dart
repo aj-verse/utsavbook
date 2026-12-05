@@ -60,7 +60,7 @@ void main() {
       id: 'v1',
       businessName: 'Shree Ganesh Tent House',
       ownerName: 'Ramesh Sharma',
-      phone: '9876543210',
+      phone: '8840870018',
       city: 'Jaipur',
       upiId: 'ganeshtent@upi',
       languagePref: 'en',

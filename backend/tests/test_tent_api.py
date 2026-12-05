@@ -39,7 +39,7 @@ async def test_ctx():
 
 async def _register_vendor(
     client: AsyncClient,
-    phone: str = "9876543210",
+    phone: str = "8840870018",
     business_name: str = "Shree Ganesh Tent House",
 ):
     res = await client.post(
@@ -61,7 +61,7 @@ async def _register_vendor(
 @pytest.mark.asyncio
 async def test_register_trial_inventory_and_double_booking_prevention(test_ctx):
     client, _ = test_ctx
-    auth = await _register_vendor(client, phone="9876543210")
+    auth = await _register_vendor(client, phone="8840870018")
     assert auth["plan_type"] == "trial"
     assert auth["subscription_status"] == "active"
     headers = {"Authorization": f"Bearer {auth['tokens']['access_token']}"}
